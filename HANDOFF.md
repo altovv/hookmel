@@ -27,9 +27,19 @@ Claude Code 공식 훅 문서(https://code.claude.com/docs/en/hooks, 2026-12-19 
 - 이름 `hookmel`: 2026-12-19 기준 PyPI·npm 에 같은 이름 없음, 깃허브에 같은 이름 저장소 없음, hookmel.com·hookmel.dev 미등록. 네이버·상표는 확인하지 못했다.
 - 언어는 파이썬 3.9 이상, 표준 라이브러리만.
 
+## 상태
+
+- 2026-12-19 공개로 바꿨다. https://github.com/altovv/hookmel
+- `uvx --from git+https://github.com/altovv/hookmel hookmel --version` 이 깃허브 주소로 도는 것을 확인했다.
+
+## 알리기
+
+- awesome-claude-code(별 6만) 등록 조건: 첫 커밋 뒤 14일이 지나고 그 뒤에도 커밋이 있거나, 별 100개 이상. 사람이 웹 양식으로 직접 내야 하고 `gh` 로는 안 된다. 날짜 조건은 2027-01-02 부터 채워진다.
+- 글로 알릴 때 쓸 수 있는 사실: 실제 Claude Code 와 25개 시나리오 대조(`docs/live-check.md`), 훅이 자기 오류를 삼키면 `onFailure` 가 걸리지 않는다는 점.
+
 ## 남은 결정
 
-- 공개 전환 시점과 이름 확정.
+- 어디에 어떤 글로 알릴지.
 - 공개 훅 저장소에 이슈로 알릴지.
 
 ## 2026-12-19 확인 결과
