@@ -144,7 +144,9 @@ Keep `hookmel.json` out of Claude's reach. A permission rule that denies edits t
 
 [`src/hookmel/rules.py`](src/hookmel/rules.py) restates the [hooks reference](https://code.claude.com/docs/en/hooks) as read on 2026-12-19: which events can stop an action, what each exit code means, when stdout counts as JSON, and where `onFailure` applies. [`tests/test_hookmel.py`](tests/test_hookmel.py) has one case per rule. If Claude Code changes a rule, that file is the one to update.
 
-hookmel predicts what Claude Code would do from the hook's exit code and output. It does not run Claude Code. Of the JSON schema it checks one thing, that `hookSpecificOutput` names its event; other invalid output may be read as valid.
+hookmel predicts what Claude Code would do from the hook's exit code and output. It does not run Claude Code.
+
+Those predictions were compared with a real Claude Code (2.1.346, macOS) on 2026-12-19: 25 scenarios across `PreToolUse`, `UserPromptSubmit` and `Stop`, all 25 matching. [`docs/live-check.md`](docs/live-check.md) has the table and what it leaves out, and [`tests/live/live_check.py`](tests/live/live_check.py) repeats the comparison on your machine. Of the JSON schema it checks one thing, that `hookSpecificOutput` names its event; other invalid output may be read as valid.
 
 ## Limits
 
@@ -154,6 +156,7 @@ hookmel predicts what Claude Code would do from the hook's exit code and output.
 - Commands that need a shell to read (`if`, pipes, `&&`, redirects, `sh -c "..."`) show `?` under FILES. Their files are not checked, and `--probe` runs them as written.
 - Shell-form hooks are run with `sh -c`, as Claude Code does on macOS and Linux. Windows is untested.
 - The reference's rule about several JSON lines on stdout is not modelled; such output is reported as a parse failure.
+- The live comparison covers `PreToolUse`, `UserPromptSubmit` and `Stop`. Rules for the other events come from the reference alone.
 
 ## Development
 

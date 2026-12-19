@@ -45,7 +45,9 @@ Claude Code 공식 훅 문서(https://code.claude.com/docs/en/hooks, 2026-12-19 
 | 7 딸린 패키지 | `pyproject.toml` 의 dependencies 가 빈 목록. `uvx --from . hookmel --version` 실행 확인 |
 | 8 실제 훅 코드 없음 | 견본 훅 네 개만 있음 |
 
-확인하지 못한 것: Claude Code 에 훅을 등록해 실제 동작과 예측이 같은지, 윈도우, 시간 초과.
+확인하지 못한 것: 윈도우, PermissionRequest 와 worktree·task 계열 훅의 실제 동작.
+
+실제 Claude Code 와 대조: 2026-12-19, 2.1.346, 시나리오 25개가 모두 예측과 같았다(`docs/live-check.md`). 첫 실행은 24개였고, 어긋난 1개는 종료 시점 훅을 턴 수로 잰 스크립트 쪽 잘못이라 훅 실행 횟수로 재도록 고친 뒤 다시 돌렸다. 다시 돌리려면 `python3 tests/live/live_check.py`(로그인된 `claude` 필요, 짧은 실행 26번).
 
 ## 2026-12-19 독립 검수에서 고친 것
 

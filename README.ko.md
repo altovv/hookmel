@@ -132,7 +132,9 @@ $ hookmel preflight --lang ko
 
 [`src/hookmel/rules.py`](src/hookmel/rules.py)는 [공식 훅 문서](https://code.claude.com/docs/en/hooks)(2026-12-19에 읽음)를 코드로 옮긴 파일입니다. 어떤 훅이 동작을 막을 수 있는지, 종료 코드마다 무슨 뜻인지, 표준출력을 언제 JSON으로 읽는지, `onFailure`가 어디에 듣는지가 들어 있습니다. [`tests/test_hookmel.py`](tests/test_hookmel.py)에 규칙마다 시험이 하나씩 있습니다. Claude Code가 규칙을 바꾸면 그 파일만 고치면 됩니다.
 
-hookmel은 훅의 종료 코드와 출력을 보고 Claude Code가 어떻게 할지 예측합니다. Claude Code를 실제로 돌리지는 않습니다. 훅이 낸 JSON의 형식은 `hookSpecificOutput`에 훅 종류 이름이 맞게 들었는지 하나만 검사합니다. 그 밖의 형식 오류는 맞는 출력으로 읽을 수 있습니다.
+hookmel은 훅의 종료 코드와 출력을 보고 Claude Code가 어떻게 할지 예측합니다. Claude Code를 실제로 돌리지는 않습니다.
+
+이 예측을 2026-12-19에 실제 Claude Code(2.1.346, 맥)와 대조했습니다. `PreToolUse`, `UserPromptSubmit`, `Stop`에 걸친 시나리오 25개가 모두 맞았습니다. 표와 다루지 않은 범위는 [`docs/live-check.md`](docs/live-check.md)에 있고, [`tests/live/live_check.py`](tests/live/live_check.py)로 직접 다시 대조할 수 있습니다. 훅이 낸 JSON의 형식은 `hookSpecificOutput`에 훅 종류 이름이 맞게 들었는지 하나만 검사합니다. 그 밖의 형식 오류는 맞는 출력으로 읽을 수 있습니다.
 
 ## 하지 않는 것
 
@@ -142,6 +144,7 @@ hookmel은 훅의 종료 코드와 출력을 보고 Claude Code가 어떻게 할
 - 셸이 있어야 읽을 수 있는 명령(`if`, 파이프, `&&`, 리다이렉트, `sh -c "..."`)은 파일 칸에 `?`로 나옵니다. 필요한 파일을 확인하지 않고, `--probe`에서는 적힌 그대로 돌립니다.
 - 셸 형태 훅은 맥과 리눅스의 Claude Code처럼 `sh -c`로 돌립니다. 윈도우에서는 시험하지 않았습니다.
 - 표준출력에 JSON이 여러 줄 나오는 경우의 규칙은 넣지 않았습니다. 그런 출력은 읽기 실패로 보고합니다.
+- 실제 Claude Code와 대조한 것은 `PreToolUse`, `UserPromptSubmit`, `Stop`입니다. 나머지 훅 종류의 규칙은 문서만 보고 옮겼습니다.
 
 ## 개발
 
