@@ -35,6 +35,7 @@ Claude Code 공식 훅 문서(https://code.claude.com/docs/en/hooks, 2026-12-19 
 ## 알리기
 
 - awesome-claude-code(별 6만) 등록 조건: 첫 커밋 뒤 14일이 지나고 그 뒤에도 커밋이 있거나, 별 100개 이상. 사람이 웹 양식으로 직접 내야 하고 `gh` 로는 안 된다. 날짜 조건은 2027-01-02 부터 채워진다.
+- 긱뉴스와 해커뉴스는 AI 에이전트가 글을 쓰거나 등록하는 것을 금지한다(긱뉴스 이용법 「AI 에이전트 이용 정책」, 해커뉴스 지침 "don't put generated text in HN posts ... don't automate posting", 2026-12-19 확인). 글은 사람이 직접 쓰고 직접 올린다.
 - 글로 알릴 때 쓸 수 있는 사실: 실제 Claude Code 와 25개 시나리오 대조(`docs/live-check.md`), 훅이 자기 오류를 삼키면 `onFailure` 가 걸리지 않는다는 점.
 
 ## 남은 결정
