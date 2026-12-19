@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hookmel"
+version = "0.1.0"
+description = "Find out what your Claude Code hooks do when they break."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "altovv" }]
+keywords = ["claude-code", "hooks", "fail-open", "fail-closed", "guardrails"]
+dependencies = []
+
+[project.scripts]
+hookmel = "hookmel.cli:main"
+
+[project.urls]
+Repository = "https://github.com/altovv/hookmel"
+
+[tool.setuptools.packages.find]
+where = ["src"]
