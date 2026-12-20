@@ -2,9 +2,11 @@
 
 Find out what your Claude Code hooks do when they break.
 
-A hook that checks every Bash call is only a check while it runs. If its script is missing, crashes, times out, or cannot read its input, Claude Code goes ahead with the action by default. Sometimes a "hook failed" notice shows up in the transcript. When the hook swallows its own error, nothing does.
+A hook can only check your Bash calls while it's running. If its script is missing, crashes, times out or can't read its input, Claude Code goes ahead with the action by default. Sometimes you get a "hook failed" notice in the transcript. If the hook swallows its own error, you get nothing.
 
-`hookmel` reads your settings, shows which hooks are in that state, and gives you a place to write down the ones you knowingly leave that way.
+I tried this on my own setup. I fed broken JSON to 12 of my guard hooks. All 12 let the action through, and 11 of them didn't say a word. That's why I wrote `hookmel`.
+
+It reads your settings and shows which hooks are in that state. If you decide to leave one that way, you can write it down with an end date.
 
 [한국어 설명](README.ko.md)
 
@@ -35,35 +37,35 @@ What to look at:
     background hooks, so only the script itself can fail closed: Stop/exit1_guard.sh.
 ```
 
-The six hooks above are the sample guards in [`tests/fixtures/hooks`](tests/fixtures/hooks). Clone the repository and run the same command to get the same table (wrapped and trimmed here).
+The six hooks above are sample guards in [`tests/fixtures/hooks`](tests/fixtures/hooks), not my real ones. Clone the repository and run the same command, and you'll get the same table. I wrapped and trimmed the output here.
 
 ## What it catches
 
-Claude Code has a setting for this. Since 2.1.295 a hook can carry `"onFailure": "block"`, and then a crash, a timeout or a missing script stops the action instead of letting it through. See [Block the action when a hook fails](https://code.claude.com/docs/en/hooks#block-the-action-when-a-hook-fails).
+Claude Code has a setting for this. Since 2.1.295 you can put `"onFailure": "block"` on a hook. A crash, a timeout or a missing script then stops the action instead of letting it through. See [Block the action when a hook fails](https://code.claude.com/docs/en/hooks#block-the-action-when-a-hook-fails).
 
-Two cases are left over, and both come straight from that page:
+That leaves two cases it can't help with. Both are on the same page:
 
-1. **The hook swallows its own error.** A guard that wraps its work in `try` and exits 0 when it cannot parse its input is a success as far as Claude Code can tell. `onFailure` never fires. This is the `SILENT` row above. People write guards this way on purpose, because blocking on every hiccup would stop all work.
+1. **The hook swallows its own error.** Say a guard wraps its work in `try` and exits 0 when it can't parse its input. To Claude Code that's a success, so `onFailure` never fires. This is the `SILENT` row above. People write guards this way on purpose, because blocking on every hiccup would stop all work.
 2. **Hooks that run when work ends.** `onFailure` has no effect on `Stop`, `SubagentStop`, `TaskCompleted` and `TeammateIdle` hooks, or on background hooks.
 
-Failing open is often the right choice. Even so, you should be able to see which of your hooks do it. Some guards document the choice themselves; [destructive_command_guard](https://github.com/Dicklesworthstone/destructive_command_guard) has a section on it and a switch to turn it around.
+Failing open is often the right choice, and most of my own hooks still do it. I just want to see which ones. Some guards tell you themselves: [destructive_command_guard](https://github.com/Dicklesworthstone/destructive_command_guard) has a section on it and a switch to turn it around.
 
 ## Install
 
-Python 3.9 or later. No dependencies.
+You need Python 3.9 or later. There are no dependencies.
 
 ```bash
 uvx --from git+https://github.com/altovv/hookmel hookmel audit
 ```
 
-Or clone it and run the module in place:
+Or clone it and run it in place:
 
 ```bash
 git clone https://github.com/altovv/hookmel && cd hookmel
 PYTHONPATH=src python3 -m hookmel audit
 ```
 
-It is not on PyPI yet.
+I haven't put it on PyPI yet.
 
 ## Audit
 
@@ -74,7 +76,7 @@ hookmel audit --probe    # also run each hook with input it cannot read
 
 Without `--probe`, hookmel only reads. It lists every hook in `~/.claude/settings.json`, `.claude/settings.json` and `.claude/settings.local.json`, checks that the files each command needs exist, and tells you which hooks would still let the action run if they crashed.
 
-With `--probe`, hookmel **runs your hook commands** twice each, once with truncated JSON on stdin and once with nothing, and reads the exit code and output the way Claude Code would. By default it runs hooks on `PreToolUse`, `PermissionRequest`, `UserPromptSubmit`, `Stop` and `SubagentStop`. Hooks on other blocking events, such as `WorktreeCreate` or `PreCompact`, may do real work when they run, so they are probed only when you name them with `--probe-event EVENT` or `--probe-event all`.
+With `--probe`, hookmel **runs your hook commands**. Each one runs twice, once with truncated JSON on stdin and once with nothing. hookmel then reads the exit code and output the way Claude Code would. By default it runs hooks on `PreToolUse`, `PermissionRequest`, `UserPromptSubmit`, `Stop` and `SubagentStop`. Hooks on other blocking events, such as `WorktreeCreate` or `PreCompact`, may do real work when they run. Those are probed only when you ask for them with `--probe-event EVENT` or `--probe-event all`.
 
 | Verdict | What happened to the action | Who is told |
 |---|---|---|
@@ -89,19 +91,21 @@ A `PermissionRequest` hook that gives no decision shows as `ASKS`, because the u
 
 More switches:
 
-- `--probe-missing` also runs each hook with its script path pointing nowhere. The same missing file gives opposite results depending on how the command is written. On `PreToolUse`, `python3 guard.py` ends with exit code 2, which Claude Code reads as a block, while `./guard.sh` ends with 127, which it reads as a non-blocking error. On `Stop` and the other end-of-work events Claude Code recognises the missing-script message and lets both through.
+- `--probe-missing` also runs each hook with its script path pointing nowhere. The same missing file gives opposite results depending on how you wrote the command. On `PreToolUse`, `python3 guard.py` ends with exit code 2, which Claude Code reads as a block, while `./guard.sh` ends with 127, which it reads as a non-blocking error. On `Stop` and the other end-of-work events Claude Code recognises the missing-script message and lets both through.
 - `--only TEXT` and `--skip TEXT` choose hooks by id or command text.
 - `--format json` and `--format md` for scripts and for pasting into an issue.
 - `--strict` exits 1 when a hook cannot run or is `SILENT`, for CI.
 - `--lang ko` prints in Korean. The default follows `LANG`.
 
-Before you use `--probe`, know what it does. It executes whatever commands your settings register, with unreadable input, including the ones in `~/.claude/settings.json`. A hook that posts to a chat channel, writes a log or changes files on every call may do so during a probe. hookmel sets `HOOKMEL_PROBE` in the hook's environment so a hook or wrapper can stay quiet, and it kills anything a hook leaves running when the probe ends. Only probe settings you trust.
+Before you use `--probe`, know what it does. It executes whatever commands your settings register, with unreadable input, including the ones in `~/.claude/settings.json`. If a hook posts to a chat channel, writes a log or changes files on every call, it may do that during a probe too. hookmel sets `HOOKMEL_PROBE` in the hook's environment so a hook or wrapper can check for it and stay quiet. When the probe ends, hookmel kills anything a hook left running. Only probe settings you trust.
+
+This happened to me. I ran `--probe-missing` on my own hooks and ended up with 20 fake entries in my block log, because my wrapper script doesn't check `HOOKMEL_PROBE`.
 
 ## The list
 
-Airlines keep a minimum equipment list for each aircraft type. It says which equipment may be out of service at departure, for how many days, and what the crew does in the meantime. Something out of service that is not on the list, or is past its date, means the aircraft does not leave. Whatever is deferred gets an "INOP" placard in the cockpit so nobody forgets.
+I borrowed this part from airlines. They keep a minimum equipment list for each aircraft type. It says which equipment may be out of service at departure, for how many days, and what the crew does in the meantime. If something is broken and isn't on the list, or is past its date, the aircraft doesn't leave. Whatever is deferred gets an "INOP" placard in the cockpit so nobody forgets.
 
-hookmel keeps the same list for hooks, in `~/.claude/hookmel.json` or `.claude/hookmel.json`.
+hookmel keeps the same kind of list for hooks, in `~/.claude/hookmel.json` or `.claude/hookmel.json`.
 
 ```bash
 hookmel init                 # every command hook on a blocking event becomes required
@@ -115,7 +119,7 @@ $ hookmel preflight
 INOP, NO-GO  PreToolUse/gone_guard.py: file not found: /Users/me/.claude/hooks/gone_guard.py
 ```
 
-If you decide to keep working anyway, say until when and what you will do instead:
+If you want to keep working anyway, write down until when and what you'll do instead:
 
 ```bash
 hookmel defer PreToolUse/gone_guard.py --until 2027-01-10 \
@@ -138,25 +142,25 @@ After that date the hook is `NO-GO` again. `hookmel clear PreToolUse/gone_guard.
 
 An enforced preflight also exits 2 when it has nothing to check against: no list file, an empty list, or a list it cannot read.
 
-Keep `hookmel.json` out of Claude's reach. A permission rule that denies edits to that file stops an agent from deferring its own guard.
+Keep `hookmel.json` out of Claude's reach. Add a permission rule that denies edits to that file, so an agent can't defer its own guard.
 
 ## How it decides
 
-[`src/hookmel/rules.py`](src/hookmel/rules.py) restates the [hooks reference](https://code.claude.com/docs/en/hooks) as read on 2026-12-19: which events can stop an action, what each exit code means, when stdout counts as JSON, and where `onFailure` applies. [`tests/test_hookmel.py`](tests/test_hookmel.py) has one case per rule. If Claude Code changes a rule, that file is the one to update.
+[`src/hookmel/rules.py`](src/hookmel/rules.py) is the [hooks reference](https://code.claude.com/docs/en/hooks), as it read on 2026-12-19, turned into code. It covers which events can stop an action, what each exit code means, when stdout counts as JSON, and where `onFailure` applies. [`tests/test_hookmel.py`](tests/test_hookmel.py) has one case per rule. If Claude Code changes a rule, `rules.py` is the file to update.
 
-hookmel predicts what Claude Code would do from the hook's exit code and output. It does not run Claude Code.
+hookmel predicts what Claude Code would do from the hook's exit code and output. It doesn't run Claude Code.
 
-Those predictions were compared with a real Claude Code (2.1.346, macOS) on 2026-12-19: 25 scenarios across `PreToolUse`, `UserPromptSubmit` and `Stop`, all 25 matching. [`docs/live-check.md`](docs/live-check.md) has the table and what it leaves out, and [`tests/live/live_check.py`](tests/live/live_check.py) repeats the comparison on your machine. Of the JSON schema it checks one thing, that `hookSpecificOutput` names its event; other invalid output may be read as valid.
+The rules come from the docs, so I also compared those predictions with a real Claude Code (2.1.346, macOS) on 2026-12-19. I used 25 scenarios across `PreToolUse`, `UserPromptSubmit` and `Stop`, and all 25 matched. [`docs/live-check.md`](docs/live-check.md) has the table and what it leaves out, and [`tests/live/live_check.py`](tests/live/live_check.py) repeats the comparison on your machine. hookmel checks only one thing in the JSON a hook prints, that `hookSpecificOutput` names its event. It may read other invalid output as valid.
 
 ## Limits
 
 - Only `command` hooks are probed. `http`, `mcp_tool`, `prompt` and `agent` hooks are listed and left alone.
 - Hooks registered by plugins or by managed settings are not read.
-- Timeouts are not made to happen. A probe waits 10 seconds by default; a hook still running then gets `?`, unless its own `timeout` is shorter, in which case it is read as a timeout.
+- hookmel doesn't force timeouts. A probe waits 10 seconds by default, and a hook still running then gets `?`. If the hook's own `timeout` is shorter, that counts as a timeout.
 - Commands that need a shell to read (`if`, pipes, `&&`, redirects, `sh -c "..."`) show `?` under FILES. Their files are not checked, and `--probe` runs them as written.
-- Shell-form hooks are run with `sh -c`, as Claude Code does on macOS and Linux. Windows is untested.
-- The reference's rule about several JSON lines on stdout is not modelled; such output is reported as a parse failure.
-- The live comparison covers `PreToolUse`, `UserPromptSubmit` and `Stop`. Rules for the other events come from the reference alone.
+- Shell-form hooks are run with `sh -c`, as Claude Code does on macOS and Linux. I haven't tested Windows.
+- The reference's rule about several JSON lines on stdout isn't covered. Such output is reported as a parse failure.
+- The live comparison covers `PreToolUse`, `UserPromptSubmit` and `Stop`. For the other events I only had the reference to go on.
 
 ## Development
 
@@ -164,4 +168,4 @@ Those predictions were compared with a real Claude Code (2.1.346, macOS) on 2026
 python3 -m unittest discover -s tests -v
 ```
 
-Not affiliated with Anthropic. MIT license.
+This is a personal project, not affiliated with Anthropic. MIT license.
